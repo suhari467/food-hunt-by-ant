@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Semut Warna</title>
+<meta name="claude:search" content="Semut Warna is an Indonesian color-block puzzle game. The player taps numbered ant boxes into five slots; ants of that color carry matching exposed blocks from a square pixel picture into their hole. It has 9,999 levels, a level map, undo, an extra slot and saved progress, drawn as a grassy field above an underground ant nest. Similar to color sort and block-clearing jam games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ant" viewBox="0 0 40 22"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M14 10C12 5 9 3 5 3M26 10c2-5 5-7 9-7"/></g><path fill="currentColor" d="M5 22C5 12 11 7 20 7s15 5 15 15z"/><circle cx="14.5" cy="15.5" r="3.8" fill="#fff"/><circle cx="25.5" cy="15.5" r="3.8" fill="#fff"/><circle cx="15.2" cy="16" r="1.9" fill="#17151d"/><circle cx="24.8" cy="16" r="1.9" fill="#17151d"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.500l3.2 6.7 7.3 1-5.3 5.1 1.3 7.300L12 18l-6.5 3.6 1.3-7.300L1.5 9.200l7.3-1z"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M9 4L4 9l5 5M4 9h10a6 6 0 010 12h-3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 8v10a3 3 0 003 3h12a3 3 0 003-3V8M12 3v12M6 9h12"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 11-2.6-5.900M20 3v5h-5"/></symbol>
+  <symbol id="fast" viewBox="0 0 24 24"><path fill="currentColor" d="M3 4l9 8-9 8zM12 4l9 8-9 8z"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z"/><path class="on" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M16.5 8.500a5 5 0 010 7M19 5.500a9 9 0 010 13"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M7.5 8.500a4.5 4.5 0 119 0c0 3-4.5 3.5-4.5 6.5"/><circle cx="12" cy="20" r="2" fill="currentColor"/></symbol>
+</svg>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main id="stage">
+  <header>
+    <button id="btn-map" class="round" aria-label="Pilih level"><svg><use href="#map"/></svg></button>
+    <h1>Semut Warna<small id="lvl">Level 1</small></h1>
+    <button id="btn-sound" class="round" aria-label="Suara" aria-pressed="true"><svg><use href="#sound"/></svg></button>
+    <button id="btn-help" class="round" aria-label="Cara main"><svg><use href="#help"/></svg></button>
+  </header>
+
+  <div id="tray" role="img" aria-label="Papan gambar"></div>
+  <div id="hole"><span id="count" aria-live="off"></span></div>
+
+  <section id="slots" aria-label="Wadah semut"></section>
+  <p id="say" role="status"></p>
+  <section id="queue" aria-label="Antrean kotak semut"></section>
+
+  <nav>
+    <button id="btn-undo"><svg><use href="#undo"/></svg><span>Urungkan</span><b id="n-undo"></b></button>
+    <button id="btn-slot"><svg><use href="#plus"/></svg><span>+1 wadah</span><b id="n-slot"></b></button>
+    <button id="btn-again"><svg><use href="#again"/></svg><span>Ulangi</span></button>
+    <button id="btn-fast" aria-pressed="false"><svg><use href="#fast"/></svg><span>Percepat</span></button>
+  </nav>
+</main>
+
+<canvas id="ants" aria-hidden="true"></canvas>
+
+<dialog id="d-win" aria-labelledby="win-title">
+  <canvas id="win-pic" width="480" height="480"></canvas>
+  <h2 id="win-title"></h2>
+  <div id="win-stars"></div>
+  <p id="win-text"></p>
+  <button id="win-next" class="big">Level berikutnya</button>
+  <button id="win-again" class="flat">Main lagi</button>
+</dialog>
+
+<dialog id="d-lose" aria-labelledby="lose-title">
+  <svg class="sad"><use href="#ant"/></svg>
+  <h2 id="lose-title">Semua wadah penuh</h2>
+  <p id="lose-text"></p>
+  <button id="lose-undo" class="big">Urungkan langkah terakhir</button>
+  <button id="lose-slot" class="big">Tambah 1 wadah</button>
+  <button id="lose-again" class="flat">Ulangi level</button>
+</dialog>
+
+<dialog id="d-help" aria-labelledby="help-title">
+  <h2 id="help-title">Cara main</h2>
+  <ol>
+    <li>Ketuk kotak di baris paling atas antrean. Kotak itu masuk ke wadah kosong.</li>
+    <li>Semut keluar dan mengambil balok yang warnanya sama, sebanyak angka di kotak, lalu masuk ke lubang.</li>
+    <li>Hanya balok di sisi luar yang bisa diambil. Balok di dalam harus menunggu sampai terbuka.</li>
+    <li>Kotak yang belum selesai tetap menempati wadahnya. Kalau semua wadah penuh dan tidak ada semut yang bisa bekerja, permainan berakhir.</li>
+  </ol>
+  <button class="big" data-close>Mengerti</button>
+</dialog>
+
+<dialog id="d-map" aria-labelledby="map-title">
+  <h2 id="map-title">Pilih level</h2>
+  <form id="go">
+    <label for="go-n">Ke level</label>
+    <input id="go-n" type="number" inputmode="numeric" min="1">
+    <button class="small">Buka</button>
+  </form>
+  <div class="pager">
+    <button id="pg-prev" class="small" aria-label="Halaman sebelumnya">‹</button>
+    <strong id="pg-label"></strong>
+    <button id="pg-next" class="small" aria-label="Halaman berikutnya">›</button>
+  </div>
+  <div id="grid"></div>
+  <button class="flat" data-close>Tutup</button>
+  <claude-share></claude-share>
+</dialog>
+
+<script src="js/pictures.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
