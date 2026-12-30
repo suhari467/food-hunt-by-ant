@@ -1,0 +1,63 @@
+plugins { id 'com.android.application' }
+
+// Kunci rilis dibaca dari android/keystore.properties (tidak ikut repositori).
+def keyFile = rootProject.file('keystore.properties')
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+// Game web di akar repositori disalin ke aset aplikasi setiap kali membangun.
+abstract class CopyWeb extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getSource()
+    @Internal abstract DirectoryProperty getRoot()
+    @OutputDirectory abstract DirectoryProperty getOut()
+    @javax.inject.Inject abstract FileSystemOperations getFs()
+    @TaskAction void run() {
+        fs.sync {
+            from(root) { include 'index.html', 'css/**', 'js/**', 'fonts/**' }
+            into(out.dir('web'))
+        }
+    }
+}
+def web = rootProject.file('..')
+def copyWeb = tasks.register('copyWeb', CopyWeb) {
+    root.set(web)
+    source.from(new File(web, 'index.html'), fileTree(new File(web, 'css')), fileTree(new File(web, 'js')), fileTree(new File(web, 'fonts')))
+}
+
+android {
+    namespace = 'com.suhari467.semutwarna'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'com.suhari467.semutwarna'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1        // naikkan 1 untuk setiap rilis
+        versionName = '1.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile = rootProject.file(keys.storeFile)
+            storePassword = keys.storePassword
+            keyAlias = keys.keyAlias
+            keyPassword = keys.keyPassword
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix = '.debug' }
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = signingConfigs.findByName('release')
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { v -> v.sources.assets.addGeneratedSourceDirectory(copyWeb) { it.out } }
+}

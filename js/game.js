@@ -350,6 +350,8 @@
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = close; });
   for (const id of ['d-win', 'd-lose']) $(id).addEventListener('cancel', e => e.preventDefault());
   addEventListener('keydown', e => { if (!document.querySelector('dialog[open]') && '1234'.includes(e.key) && !e.repeat && !e.ctrlKey && !e.metaKey) tap(+e.key - 1, document.querySelector(`[data-col="${+e.key - 1}"]`)); });
+  // Tombol kembali di aplikasi Android: true = sudah ditangani di sini.
+  window.appBack = () => { const d = document.querySelector('dialog[open]'); if (d && (d.id === 'd-map' || d.id === 'd-help')) { d.close(); return true; } return false; };
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { layout(); }, 80); });
 
   // Level berjalan dilanjutkan dari langkah tersimpan.
